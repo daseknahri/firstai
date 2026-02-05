@@ -1,0 +1,38 @@
+name: Deploy to Hostinger VPS
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Copy files to VPS
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.HOSTING_IP }}
+          username: ${{ secrets.HOSTING_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 22
+          source: "."
+          target: "/home/${{ secrets.HOSTING_USER }}/apps/onetwit"
+
+      - name: Build and Deploy using Docker Compose
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.HOSTING_IP }}
+          username: ${{ secrets.HOSTING_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 22
+          script: |
+            cd /home/${{ secrets.HOSTING_USER }}/apps/onetwit
+            # Navigate to docker folder where compose file is
+            cd docker
+            
+            # Pull latest changes (if using pre-built images) or just build
+            docker-compose down
+            docker-compose up -d --build
